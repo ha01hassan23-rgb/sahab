@@ -1,0 +1,32 @@
+name: Apply fix and build
+on:
+  push:
+    paths: ['.github/workflows/fix.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply fix
+        run: |
+          unzip -o sahab-fix.zip
+          rm sahab-fix.zip
+          rm app/src/main/SubtitleActivity.kt
+          rm app/src/main/java/com/deniscerri/ytdl/AndroidManifest.xml
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git commit -m "Apply fix"
+          git push
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+          cache: gradle
+      - run: touch local.properties && chmod +x gradlew && ./gradlew assembleGithubDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sahab-fixed
+          path: app/build/outputs/apk/github/debug/*arm64*.apk

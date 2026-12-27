@@ -1,0 +1,27 @@
+name: Fix subtitles and build
+on:
+  push:
+    paths: ['.github/workflows/sub.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i '/request.addOption("--sub-langs"/a request.addOption("--ignore-errors"); request.addOption("--sleep-subtitles", "5")' app/src/main/java/com/deniscerri/ytdl/util/extractors/ytdlp/YTDLPUtil.kt
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git commit -am "Subtitle errors no longer stop download"
+          git push
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+          cache: gradle
+      - run: touch local.properties && chmod +x gradlew && ./gradlew assembleGithubDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sahab-subs
+          path: app/build/outputs/apk/github/debug/*arm64*.apk

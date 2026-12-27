@@ -1480,6 +1480,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                         request.addOption("--convert-subtitles", subFormat)
                     }
                     request.addOption("--sub-langs", downloadItem.videoPreferences.subsLanguages.ifEmpty { ".*-orig" })
+request.addOption("--ignore-errors"); request.addOption("--sleep-subtitles", "5")
                 }
 
                 if (downloadItem.videoPreferences.burnSubs) {

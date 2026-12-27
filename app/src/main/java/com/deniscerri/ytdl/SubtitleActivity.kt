@@ -138,6 +138,11 @@ class SubtitleActivity : AppCompatActivity() {
             else intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
             if (shared != null) setVideo(shared)
         }
+        intent?.getStringExtra("path")?.let {
+            setVideo(Uri.fromFile(File(it)))
+            videoName = File(it).nameWithoutExtension
+            if (keyInput.text.isNotBlank()) startButton.performClick()
+        }
     }
 
     override fun onDestroy() {

@@ -510,7 +510,23 @@ class DownloadWorker(
                                     )
                                 }
 
-                                //                            if (wasQuickDownloaded && createResultItem){
+                                val p = downloadItem.videoPreferences
+val video = finalPaths.firstOrNull { it.endsWith(".mp4") || it.endsWith(".mkv") || it.endsWith(".webm") }
+if (p.writeAutoSubs && p.subsLanguages == "ar" && video != null) {
+    val open = Intent(context, com.deniscerri.ytdl.SubtitleActivity::class.java).putExtra("path", video)
+    val tap = android.app.PendingIntent.getActivity(context, downloadItem.id.toInt(), open,
+        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+    val note = androidx.core.app.NotificationCompat.Builder(context, com.deniscerri.ytdl.util.NotificationUtil.DOWNLOAD_FINISHED_CHANNEL_ID)
+        .setSmallIcon(com.deniscerri.ytdl.R.drawable.ic_translate)
+        .setContentTitle("اضغط لترجمة الفيديو")
+        .setContentText(downloadItem.title)
+        .setContentIntent(tap)
+        .setAutoCancel(true)
+        .build()
+    context.getSystemService(android.app.NotificationManager::class.java).notify(900000 + downloadItem.id.toInt(), note)
+}
+
+//                            if (wasQuickDownloaded && createResultItem){
                                 //                                runCatching {
                                 //                                    eventBus.post(WorkerProgress(100, "Creating Result Items", downloadItem.id))
                                 //                                    runBlocking {

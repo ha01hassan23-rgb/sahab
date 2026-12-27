@@ -1,0 +1,50 @@
+name: Easy translate and build
+on:
+  push:
+    paths: ['.github/workflows/easy.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          cat > /tmp/q.py <<'END'
+          def sub(f, old, new):
+              s = open(f, encoding="utf-8").read()
+              assert s.count(old) == 1, old
+              open(f, "w", encoding="utf-8").write(s.replace(old, new))
+          base = "app/src/main/java/com/deniscerri/ytdl/"
+          a = base + "SubtitleActivity.kt"
+          sub(a, 'saveSrt.launch("$videoName.srt")\n                }\n', '''val saved = intent?.getStringExtra("path")?.let { p ->
+                                  runCatching {
+                                      val v = File(p)
+                                      File(v.parentFile, v.nameWithoutExtension + ".srt").writeText(srt)
+                                  }.isSuccess
+                              } ?: false
+                              if (saved) status.text = "تمت الترجمة وحُفظت. افتح الفيديو الآن."
+                              else saveSrt.launch("$videoName.srt")
+                          }
+          ''')
+          sub(a, 'videoName = File(it).nameWithoutExtension\n', 'videoName = File(it).nameWithoutExtension\n            liteBox.isChecked = true\n')
+          w = base + "work/DownloadWorker.kt"
+          sub(w, '.notify(900000 + downloadItem.id.toInt(), note)\n', '.notify(900000 + downloadItem.id.toInt(), note)\n    runCatching { context.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }\n')
+          END
+          python3 /tmp/q.py
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+          cache: gradle
+      - run: touch local.properties && chmod +x gradlew && ./gradlew assembleGithubDebug
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git commit -am "Easier translation"
+          git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sahab-easy
+          path: app/build/outputs/apk/github/debug/*arm64*.apk

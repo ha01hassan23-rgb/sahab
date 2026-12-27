@@ -1,0 +1,68 @@
+name: Auto translate and build
+on:
+  push:
+    paths: ['.github/workflows/auto.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          cat > /tmp/p.py <<'END'
+          def patch(f, before, code):
+              s = open(f, encoding="utf-8").read()
+              assert s.count(before) == 1, f
+              open(f, "w", encoding="utf-8").write(s.replace(before, code + before))
+
+          base = "app/src/main/java/com/deniscerri/ytdl/"
+
+          patch(base + "work/DownloadWorker.kt", "//                            if (wasQuickDownloaded && createResultItem){", '''val p = downloadItem.videoPreferences
+          val video = finalPaths.firstOrNull { it.endsWith(".mp4") || it.endsWith(".mkv") || it.endsWith(".webm") }
+          if (p.writeAutoSubs && p.subsLanguages == "ar" && video != null) {
+              val open = Intent(context, com.deniscerri.ytdl.SubtitleActivity::class.java).putExtra("path", video)
+              val tap = android.app.PendingIntent.getActivity(context, downloadItem.id.toInt(), open,
+                  android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+              val note = androidx.core.app.NotificationCompat.Builder(context, com.deniscerri.ytdl.util.NotificationUtil.DOWNLOAD_FINISHED_CHANNEL_ID)
+                  .setSmallIcon(com.deniscerri.ytdl.R.drawable.ic_translate)
+                  .setContentTitle("اضغط لترجمة الفيديو")
+                  .setContentText(downloadItem.title)
+                  .setContentIntent(tap)
+                  .setAutoCancel(true)
+                  .build()
+              context.getSystemService(android.app.NotificationManager::class.java).notify(900000 + downloadItem.id.toInt(), note)
+          }
+
+          ''')
+
+          patch(base + "SubtitleActivity.kt", "    override fun onDestroy() {", "")
+          f = base + "SubtitleActivity.kt"
+          s = open(f, encoding="utf-8").read()
+          a = "            if (shared != null) setVideo(shared)\n        }\n"
+          assert s.count(a) == 1
+          s = s.replace(a, a + '''        intent?.getStringExtra("path")?.let {
+                      setVideo(Uri.fromFile(File(it)))
+                      videoName = File(it).nameWithoutExtension
+                      if (keyInput.text.isNotBlank()) startButton.performClick()
+                  }
+          ''')
+          open(f, "w", encoding="utf-8").write(s)
+          END
+          python3 /tmp/p.py
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+          cache: gradle
+      - run: touch local.properties && chmod +x gradlew && ./gradlew assembleGithubDebug
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git commit -am "Translate after download"
+          git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sahab-auto
+          path: app/build/outputs/apk/github/debug/*arm64*.apk

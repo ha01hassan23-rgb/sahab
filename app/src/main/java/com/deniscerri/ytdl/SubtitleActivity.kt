@@ -141,6 +141,7 @@ class SubtitleActivity : AppCompatActivity() {
         intent?.getStringExtra("path")?.let {
             setVideo(Uri.fromFile(File(it)))
             videoName = File(it).nameWithoutExtension
+            liteBox.isChecked = true
             if (keyInput.text.isNotBlank()) startButton.performClick()
         }
     }
@@ -193,7 +194,14 @@ class SubtitleActivity : AppCompatActivity() {
                     status.text = "لم يُعثر على كلام."
                 } else {
                     status.text = "انتهت الترجمة (${done.size} جملة)."
-                    saveSrt.launch("$videoName.srt")
+                    val saved = intent?.getStringExtra("path")?.let { p ->
+                        runCatching {
+                            val v = File(p)
+                            File(v.parentFile, v.nameWithoutExtension + ".srt").writeText(srt)
+                        }.isSuccess
+                    } ?: false
+                    if (saved) status.text = "تمت الترجمة وحُفظت. افتح الفيديو الآن."
+                    else saveSrt.launch("$videoName.srt")
                 }
                 done.clear()
             } catch (e: kotlinx.coroutines.CancellationException) {

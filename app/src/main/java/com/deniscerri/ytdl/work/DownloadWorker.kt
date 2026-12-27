@@ -524,6 +524,7 @@ if (p.writeAutoSubs && p.subsLanguages == "ar" && video != null) {
         .setAutoCancel(true)
         .build()
     context.getSystemService(android.app.NotificationManager::class.java).notify(900000 + downloadItem.id.toInt(), note)
+    runCatching { context.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 //                            if (wasQuickDownloaded && createResultItem){

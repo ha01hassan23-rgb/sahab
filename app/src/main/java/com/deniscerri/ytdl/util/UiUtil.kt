@@ -1504,6 +1504,35 @@ object UiUtil {
             }
         }
         calculateAdjustSubtitlesChangeCount()
+        // زر "ترجمة عربية": ينزّل الترجمة العربية (بما فيها الآلية) ويدمجها في الفيديو
+        val translateArabic = view.findViewById<Chip>(R.id.translate_arabic)
+        translateArabic.isChecked = items.all {
+            it.videoPreferences.writeAutoSubs && it.videoPreferences.embedSubs && it.videoPreferences.subsLanguages == "ar"
+        }
+        val previousSubtitles = items.map {
+            val p = it.videoPreferences
+            listOf<Any>(p.writeSubs, p.writeAutoSubs, p.embedSubs, p.burnSubs, p.subsLanguages)
+        }
+        translateArabic.setOnClickListener {
+            val on = translateArabic.isChecked
+            items.forEachIndexed { index, item ->
+                val old = previousSubtitles[index]
+                val p = item.videoPreferences
+                p.writeSubs = if (on) true else old[0] as Boolean
+                p.writeAutoSubs = if (on) true else old[1] as Boolean
+                p.embedSubs = if (on) true else old[2] as Boolean
+                p.burnSubs = if (on) false else old[3] as Boolean
+                p.subsLanguages = if (on) "ar" else old[4] as String
+            }
+            val first = items.first().videoPreferences
+            saveSubtitlesClicked(first.writeSubs)
+            saveAutoSubtitlesClicked(first.writeAutoSubs)
+            embedSubsClicked(first.embedSubs)
+            burnSubtitlesClicked(first.burnSubs)
+            subtitleLanguagesSet(first.subsLanguages)
+            calculateAdjustSubtitlesChangeCount()
+        }
+
         adjustSubtitles.setOnClickListener {
             val adjustSubtitleView = context.layoutInflater.inflate(R.layout.subtitle_download_preferences_dialog, null)
             val embedSubs = adjustSubtitleView.findViewById<MaterialSwitch>(R.id.embed_subtitles)
